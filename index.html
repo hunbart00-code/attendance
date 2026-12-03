@@ -699,8 +699,20 @@ function route(){
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
 window.addEventListener('hashchange',route);
 
-let wake=null;
-async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+// 학생 화면은 아침 출석 시간(7:30 ~ 출석 마감 10분 뒤, 평일)에만 화면을 켜 두고, 그 밖에는 기기 자동 잠금에 맡김
+let wake=null, wakeReq=false;
+function awakeWindow(){
+  const d=new Date(now()), wd=d.getDay(); if(wd===0||wd===6) return false;
+  const p=String(cfg().cutoff||'08:50').split(':'), end=(+p[0]||8)*60+(+p[1]||0)+10, m=d.getHours()*60+d.getMinutes();
+  return m>=7*60+30&&m<end;
+}
+async function keepAwake(){
+  try{
+    const want=mode==='student'&&awakeWindow();
+    if(want&&navigator.wakeLock&&!wake&&!wakeReq){wakeReq=true;try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}finally{wakeReq=false}}
+    else if(!want&&wake){const w=wake;wake=null;await w.release()}
+  }catch(e){}
+}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='student')keepAwake()});
 
 /* ── 동물 스티커 (번호마다 하나) ── */
@@ -12453,14 +12465,14 @@ onSync=function(key){
   if(mode==='teacher'){renderTeacher(); if(!key||key==='att2.trips'||key==='att2.reps'||key==='att2.absq') autoPrint()}
 };
 setInterval(()=>{
-  if(mode==='student') renderStudent();
+  if(mode==='student'){renderStudent();keepAwake()}
   if(mode==='teacher'){renderTeacher();triggers();autoPrint()}
   updSim();
   const w=document.getElementById('ls-warn'); if(w) w.hidden=!lsFull;
 },1000);
 
 // 새 버전 자동 반영: 5분마다 깃허브의 새 버전을 확인하고, 아무도 쓰지 않을 때 새로 고침
-const BUILD='20261203143308';
+const BUILD='20261203144606';
 let updTo=null;
 function busyNow(){
   if(wq.length||inflight.size) return true;
