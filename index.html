@@ -12459,6 +12459,29 @@ setInterval(()=>{
   const w=document.getElementById('ls-warn'); if(w) w.hidden=!lsFull;
 },1000);
 
+// 새 버전 자동 반영: 5분마다 깃허브의 새 버전을 확인하고, 아무도 쓰지 않을 때 새로 고침
+const BUILD='20261203143308';
+let updTo=null;
+function busyNow(){
+  if(wq.length||inflight.size) return true;
+  if(mode==='student') return $('s-trip-ov').classList.contains('on')||$('s-toast').classList.contains('on');
+  if(mode==='teacher') return autoBusy||$('modal').classList.contains('on');
+  return false;
+}
+function applyUpd(v){
+  if(busyNow()){clearTimeout(updTo);updTo=setTimeout(()=>applyUpd(v),15000);return}
+  location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+}
+async function checkUpd(){
+  if(!/^https?:/.test(location.protocol)||BUILD.indexOf('__')===0) return;
+  try{
+    const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');
+    const m=t.match(/const BUILD='([^']+)'/);
+    if(m&&m[1]!==BUILD&&m[1].indexOf('__')!==0) applyUpd(m[1]);
+  }catch(e){}
+}
+setInterval(checkUpd,5*60000); setTimeout(checkUpd,20000);
+
 window.__att={absForm,tripForm,repForm,store};
 route();
 updSim();
