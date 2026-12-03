@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>우리 반 출석</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="출석">
+<meta name="theme-color" content="#F2F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /*
@@ -74,10 +81,18 @@ img.art{-webkit-user-drag:none;filter:drop-shadow(0 2px 3px rgba(0,30,60,.16))}
 .burst{position:absolute;inset:0;pointer-events:none;z-index:3}
 .burst i{position:absolute;left:50%;top:50%;width:9%;height:9%;margin:-4.5% 0 0 -4.5%;border-radius:50%;opacity:0}
 .burst i.st{border-radius:2px}
-.s-net{position:fixed;left:14px;bottom:14px;z-index:5;font-size:13px;font-weight:700;color:#fff;background:var(--abs);padding:5px 10px;border-radius:8px}
+.s-net{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:var(--abs);padding:5px 10px;border-radius:8px}
 .s-foot{flex:none;display:flex;justify-content:center}
 .trip-btn{touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:min(400px,48%);height:72px;padding:0 32px 0 16px;border-radius:22px;background:var(--blue);color:#fff;font-size:clamp(20px,2.2vw,24px);font-weight:700;box-shadow:0 8px 20px -8px rgba(49,130,246,.6);transition:transform .1s,background .15s}
 .s-foot{gap:14px}
+.keybox{position:fixed;inset:0;z-index:80;background:rgba(25,31,40,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+.keybox[hidden]{display:none}
+.keybox>div{width:min(460px,100%);background:#fff;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px -16px rgba(0,27,55,.35)}
+.keybox b{font-size:20px}
+.keybox input{height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-size:16px}
+.keybox .r{display:flex;gap:10px}
+.keybox .r button{flex:1;height:52px;border-radius:14px;font-size:17px;font-weight:700;background:var(--soft);color:var(--ink2)}
+.keybox .r button.kok{background:var(--blue);color:#fff}
 .trip-btn.rep{background:var(--ok)}
 .trip-btn.rep:active{background:#0A8F62}
 .ok-b.rep{background:var(--ok)}
@@ -432,7 +447,8 @@ img.art{-webkit-user-drag:none;filter:drop-shadow(0 2px 3px rgba(0,30,60,.16))}
   <div class="board"><main class="s-grid" id="s-grid"></main></div>
   <div class="toast" id="s-toast" aria-live="polite"><div class="tk"><span id="s-toast-stk"></span></div><div class="tn" id="s-toast-n"></div><div class="ts" id="s-toast-s"></div><div class="tx" id="s-toast-x" hidden>선생님께 결석계를 출력할게요</div></div>
   <details class="s-test" data-test><summary>시험 시각 <b class="simnow"></b></summary><div class="simbox"></div></details>
-  <span class="s-net" id="s-net" hidden>연결 안 됨</span>
+  <button class="s-net" id="s-net" hidden>연결 안 됨</button>
+  <div class="keybox" id="keybox" hidden><div><b>연결 코드</b><input id="key-in" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="r"><button id="key-no">닫기</button><button class="kok" id="key-ok">연결</button></div></div></div>
   <footer class="s-foot"><button id="s-trip" class="trip-btn"><span class="ic"><svg><use href="#sym-bag"/></svg></span>교외체험학습 신청서</button><button id="s-rep" class="trip-btn rep"><span class="ic"><svg><use href="#sym-note"/></svg></span>교외체험학습 보고서</button></footer>
 </section>
 
@@ -513,6 +529,13 @@ const SHEET_KEY=(()=>{
   return k||SHEET_KEY_BAKED;
 })();
 const REMOTE=!!SHEET_URL&&!!SHEET_KEY;
+// 홈 화면 앱처럼 주소창이 없는 곳에서는 연결 코드를 붙여 넣어 연결
+function keyFrom(t){t=String(t||'').trim();const m=/[#&?]k=([^&#\s]+)/.exec(t);return m?decodeURIComponent(m[1]):t}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#s-net')){const kb=document.getElementById('keybox');kb.hidden=false;const i=document.getElementById('key-in');i.value='';setTimeout(()=>i.focus(),50)}
+  else if(e.target.closest('#key-no')){document.getElementById('keybox').hidden=true}
+  else if(e.target.closest('#key-ok')){const k=keyFrom(document.getElementById('key-in').value);if(!k)return;try{localStorage.setItem('att2.key',k)}catch(x){}location.reload()}
+});
 window.addEventListener('hashchange',()=>{const m=/[#&]k=([^&]+)/.exec(location.hash);if(m){try{localStorage.setItem('att2.key',decodeURIComponent(m[1]))}catch(e){}location.replace(location.pathname+location.search+location.hash.replace(/&?k=[^&]+/,''));location.reload()}});
 // 기기끼리 나누는 값: 출석 터치(ci), 교사 수정(ov), 체험학습 신청, 설정, 시험 시각. 이름은 나누지 않음.
 const shared=k=>/^att2\.(ci|ov)\./.test(k)||k==='att2.trips'||k==='att2.reps'||k==='att2.absq'||k==='att2.cfg'||k==='att2.sim'||k==='att2.prn';
