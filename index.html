@@ -81,7 +81,7 @@ img.art{-webkit-user-drag:none;image-rendering:pixelated;image-rendering:crisp-e
 .burst{position:absolute;inset:0;pointer-events:none;z-index:3}
 .burst i{position:absolute;left:50%;top:50%;width:9%;height:9%;margin:-4.5% 0 0 -4.5%;border-radius:50%;opacity:0}
 .burst i.st{border-radius:2px}
-.s-net{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:var(--abs);padding:5px 10px;border-radius:8px}
+.s-net{position:fixed;left:14px;top:calc(14px + env(safe-area-inset-top));z-index:5;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:var(--abs);padding:5px 10px;border-radius:8px}
 .s-foot{flex:none;display:flex;justify-content:center}
 .trip-btn{touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:min(400px,48%);height:72px;padding:0 32px 0 16px;border-radius:22px;background:var(--blue);color:#fff;font-size:clamp(20px,2.2vw,24px);font-weight:700;box-shadow:0 8px 20px -8px rgba(49,130,246,.6);transition:transform .1s,background .15s}
 .s-foot{gap:14px}
@@ -107,6 +107,10 @@ img.art{-webkit-user-drag:none;image-rendering:pixelated;image-rendering:crisp-e
 .trip-btn.lock:active{transform:none}
 .trip-btn.lock::after{content:attr(data-left);margin-left:4px;padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.28);font-size:.8em}
 .trip-btn.nope{animation:shake .35s}
+.s-foot{display:grid;grid-template-columns:repeat(3,minmax(0,380px));justify-content:center}
+.s-foot .trip-btn{min-width:0;width:100%;padding:0 14px 0 12px;gap:10px;font-size:clamp(17px,1.75vw,23px);white-space:nowrap}
+.s-foot .trip-btn.lock::after{padding:2px 8px}
+@media (max-width:900px){.s-foot{grid-template-columns:repeat(2,minmax(0,380px))}.s-foot .trip-btn.abs{grid-column:1/-1;justify-self:center;width:calc(50% - 7px)}}
 
 /* 출석 알림 */
 .toast{position:fixed;left:50%;top:50%;z-index:60;width:320px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:30px 24px 26px;background:var(--card);border-radius:32px;box-shadow:0 24px 60px -16px rgba(0,27,55,.35);transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;transition:opacity .15s,transform .22s cubic-bezier(.2,1.4,.4,1)}
@@ -453,7 +457,7 @@ img.art{-webkit-user-drag:none;image-rendering:pixelated;image-rendering:crisp-e
   <details class="s-test" data-test><summary>시험 시각 <b class="simnow"></b></summary><div class="simbox"></div></details>
   <button class="s-net" id="s-net" hidden>연결 안 됨</button>
   <div class="keybox" id="keybox" hidden><div><b>연결 코드</b><input id="key-in" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="r"><button id="key-no">닫기</button><button class="kok" id="key-ok">연결</button></div></div></div>
-  <footer class="s-foot"><button id="s-trip" class="trip-btn"><span class="ic"><svg><use href="#sym-bag"/></svg></span>교외체험학습 신청서</button><button id="s-rep" class="trip-btn rep"><span class="ic"><svg><use href="#sym-note"/></svg></span>교외체험학습 보고서</button></footer>
+  <footer class="s-foot"><button id="s-trip" class="trip-btn"><span class="ic"><svg><use href="#sym-bag"/></svg></span>교외체험학습 신청서</button><button id="s-rep" class="trip-btn rep"><span class="ic"><svg><use href="#sym-note"/></svg></span>교외체험학습 보고서</button><button id="s-abs" class="trip-btn abs"><span class="ic"><svg><use href="#sym-abs"/></svg></span>결석신고서</button></footer>
 </section>
 
 <div id="s-trip-ov" class="ov">
@@ -835,7 +839,7 @@ function renderStudent(){
   // 교사가 결석으로 바꾼 번호는 학생 화면에서도 출석 표시를 지움
   [...g.children].forEach(b=>{const n=+b.dataset.n;b.classList.toggle('done',day.checkins[n]!=null&&day.ov[n]!=='absent')});
   const lk=lockLeft()>0, lm=lk?lockMin()+'분':'';
-  ['s-trip','s-rep'].forEach(id=>{const b=$(id);b.classList.toggle('lock',lk);if(b.dataset.left!==lm)b.dataset.left=lm});
+  ['s-trip','s-rep','s-abs'].forEach(id=>{const b=$(id);b.classList.toggle('lock',lk);if(b.dataset.left!==lm)b.dataset.left=lm});
 }
 const CONF=['#3182F6','#0FB27A','#FFC845','#FF8FA3','#B79CF5','#6EC1F5'];
 function burst(el){
@@ -981,8 +985,9 @@ function stDrawCal(){
   if(!stMon) stMon=new Date(first0);
   const y=stMon.getFullYear(), m=stMon.getMonth(), last=new Date(y,m+1,0).getDate();
   $('st-mon').textContent=(y!==t.getFullYear()?y+'년 ':'')+(m+1)+'월';
-  $('st-pm').disabled=stMon<=first0;
-  $('st-nm').disabled=(y*12+m)-(first0.getFullYear()*12+first0.getMonth())>=5;
+  const ab=stKind==='abs', dm=(y*12+m)-(first0.getFullYear()*12+first0.getMonth());
+  $('st-pm').disabled=ab?dm<=-2:dm<=0;
+  $('st-nm').disabled=ab?dm>=0:dm>=5;
   const ds=stFrom?tripDates(stFrom,stDays):[];
   let h='<span class="ch">월</span><span class="ch">화</span><span class="ch">수</span><span class="ch">목</span><span class="ch">금</span>';
   const lead=(new Date(y,m,1).getDay()+6)%7; let col=0;
@@ -991,7 +996,7 @@ function stDrawCal(){
   for(let dd=1;dd<=last;dd++){
     const d=new Date(y,m,dd), w=d.getDay(); if(w===0||w===6) continue;
     const k=dkey(d);
-    cells.push(d<t?`<span class="cd past">${dd}</span>`:`<button class="cd${k===stFrom?' on':ds.includes(k)?' in':''}" data-k="${k}">${dd}</button>`);
+    cells.push((ab?d>t:d<t)?`<span class="cd past">${dd}</span>`:`<button class="cd${k===stFrom?' on':ds.includes(k)?' in':''}" data-k="${k}">${dd}</button>`);
   }
   $('st-cal').innerHTML=h+cells.join('');
   $('st-days').textContent=stDays+'일';
@@ -999,9 +1004,10 @@ function stDrawCal(){
 }
 $('st-pm').onclick=()=>{stMon=new Date(stMon.getFullYear(),stMon.getMonth()-1,1);stDrawCal();stIdleReset()};
 $('st-nm').onclick=()=>{stMon=new Date(stMon.getFullYear(),stMon.getMonth()+1,1);stDrawCal();stIdleReset()};
-$('st-cal').addEventListener('click',e=>{const b=e.target.closest('.cd[data-k]');if(!b)return;stFrom=b.dataset.k;$('st-cal').classList.remove('need');stDrawCal();stIdleReset()});
+const stMaxDays=()=>{if(stKind!=='abs'||!stFrom)return 20;const td=dkey(new Date(now()));let n=1;while(n<20){const ds=tripDates(stFrom,n+1);if(ds[ds.length-1]>td)break;n++}return n};
+$('st-cal').addEventListener('click',e=>{const b=e.target.closest('.cd[data-k]');if(!b)return;stFrom=b.dataset.k;stDays=Math.min(stDays,stMaxDays());$('st-cal').classList.remove('need');stDrawCal();stIdleReset()});
 $('st-dm').onclick=()=>{stDays=Math.max(1,stDays-1);stDrawCal();stIdleReset()};
-$('st-dp').onclick=()=>{stDays=Math.min(20,stDays+1);stDrawCal();stIdleReset()};
+$('st-dp').onclick=()=>{stDays=Math.min(stMaxDays(),stDays+1);stDrawCal();stIdleReset()};
 const reps=()=>reqs('rep');
 function stStep(s){$('st-pick').hidden=s!=='pick';$('st-conf').hidden=s!=='conf';$('st-done').hidden=s!=='done';$('st-x').hidden=s==='done'}
 function stIdleReset(){clearTimeout(stIdle);stIdle=setTimeout(stClose,25000)}
@@ -1021,27 +1027,32 @@ function stTry(kind,btn){
 }
 $('s-trip').onclick=()=>stTry('trip',$('s-trip'));
 $('s-rep').onclick=()=>stTry('rep',$('s-rep'));
+$('s-abs').onclick=()=>stTry('abs',$('s-abs'));
 $('st-x').onclick=stClose;
 $('st-grid').addEventListener('click',e=>{const b=e.target.closest('.mslot');if(!b)return;stPick=+b.dataset.n;$('st-big').innerHTML=sticker(stPick);$('st-num').textContent=stPick+'번';
-  const tw=stKind==='trip'; $('st-when').hidden=!tw; $('st-conf').classList.toggle('trip',tw);
-  if(tw){stFrom='';stDays=1;stMon=null;$('st-cal').classList.remove('need');stDrawCal()}
+  const tw=stKind==='trip'||stKind==='abs'; $('st-when').hidden=!tw; $('st-conf').classList.toggle('trip',tw);
+  if(tw){stFrom='';stDays=1;stMon=null;$('st-cal').classList.remove('need');
+    if(stKind==='abs'){const run=absRun(stPick);if(run.length){stFrom=run[0];stDays=run.length;const f=new Date(run[0]+'T00:00');stMon=new Date(f.getFullYear(),f.getMonth(),1)}}
+    stDrawCal()}
   stStep('conf');stIdleReset()});
 $('st-no').onclick=()=>{stStep('pick');stIdleReset()};
 // 학생 서류(체험학습 신청서·보고서)가 한 번 출력되면 정해 둔 시간(분) 동안 학생 서류 출력을 모두 막음
 const gapMs=()=>(+cfg().printGap||0)*60000;
-const LOCKK=['trip','rep'];
-const lockLast=()=>{let m=0;LOCKK.forEach(k=>reqs(k).forEach(x=>{if(!x.skipped&&+x.at>m)m=+x.at}));return m};
+const LOCKK=['trip','rep','abs'];
+const lockable=(k,x)=>k==='trip'||k==='rep'||(k==='abs'&&x&&x.src==='btn');
+const lockLast=()=>{let m=0;LOCKK.forEach(k=>reqs(k).forEach(x=>{if(lockable(k,x)&&!x.skipped&&+x.at>m)m=+x.at}));return m};
 const lockLeft=()=>{const g=gapMs();if(!g)return 0;const l=lockLast();return l?Math.max(0,l+g-now()):0};
 const lockMin=()=>Math.max(1,Math.ceil(lockLeft()/60000));
 $('st-ok').onclick=()=>{
   const list=reqs(stKind), rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),num:stPick,at:now(),printed:false};
-  const blocked=LOCKK.includes(stKind)&&lockLeft()>0;
+  const blocked=lockLeft()>0;
   $('st-done-s').textContent=blocked?lockMin()+'분 뒤에 출력할 수 있어요':'출력 중입니다'; $('st-done-s').classList.toggle('again',blocked);
   if(blocked){
-  }else if(stKind==='trip'){
+  }else if(stKind==='trip'||stKind==='abs'){
     if(!stFrom){const c=$('st-cal');c.classList.remove('need');void c.offsetWidth;c.classList.add('need');return}
     const ds=tripDates(stFrom,stDays); Object.assign(rec,{from:ds[0],to:ds[ds.length-1],days:stDays,dates:ds});
-    if(!list.some(t=>t.num===stPick&&t.from===rec.from)) store.push(KINDS[stKind].key,rec);
+    if(stKind==='abs'){rec.src='btn'; if(!list.some(t=>t.num===stPick&&t.from===rec.from&&t.days===rec.days&&!t.printed)) store.push(KINDS.abs.key,rec)}
+    else if(!list.some(t=>t.num===stPick&&t.from===rec.from)) store.push(KINDS[stKind].key,rec);
   }else if(!list.some(t=>t.num===stPick&&!t.printed)){
     store.push(KINDS[stKind].key,rec);
   }
@@ -1180,7 +1191,7 @@ function autoPrint(force){
   if(force!==true&&Date.now()<due) return;
   const docs=[], done=printedIds(), newIds=[], pend=[], g=force===true?0:gapMs();
   let last=0;
-  LOCKK.forEach(k=>reqs(k).forEach(x=>{if(x.printed&&!x.skipped&&+x.at>last)last=+x.at}));
+  LOCKK.forEach(k=>reqs(k).forEach(x=>{if(lockable(k,x)&&x.printed&&!x.skipped&&+x.at>last)last=+x.at}));
   Object.keys(KINDS).forEach(k=>{
     const key=KINDS[k].key, all=reqs(k).map(t=>Object.assign({},t));
     all.forEach(t=>{if(!t.printed&&done.has(t.id)){t.printed=true;store.patch(key,t.id,{printed:true})}});
@@ -1188,7 +1199,7 @@ function autoPrint(force){
   });
   pend.sort((a,b)=>(+a.t.at||0)-(+b.t.at||0));
   pend.forEach(({k,key,t})=>{ newIds.push(t.id);
-    const lk=LOCKK.includes(k), dup=lk&&g&&last&&(+t.at||0)-last<g;
+    const lk=lockable(k,t), dup=lk&&g&&last&&(+t.at||0)-last<g;
     if(!dup){docs.push(KINDS[k].form(t.num,t)); if(lk) last=+t.at||now()}
     t.printed=true; t.printedAt=now();
     store.patch(key,t.id,dup?{printed:true,printedAt:t.printedAt,skipped:true}:{printed:true,printedAt:t.printedAt});
@@ -12472,7 +12483,7 @@ setInterval(()=>{
 },1000);
 
 // 새 버전 자동 반영: 5분마다 깃허브의 새 버전을 확인하고, 아무도 쓰지 않을 때 새로 고침
-const BUILD='20261203144606';
+const BUILD='20261211085204';
 let updTo=null;
 function busyNow(){
   if(wq.length||inflight.size) return true;
